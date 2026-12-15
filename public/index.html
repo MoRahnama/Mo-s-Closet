@@ -1,62 +1,88 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-season="winter">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Mo's Closet</title>
-<meta name="description" content="Pick a piece from Mo's wardrobe and get the rest of the outfit suggested.">
-<meta name="theme-color" content="#a8742f">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23a8742f'/%3E%3Cpath d='M9 10l7-4 7 4v15H9z' fill='%23151515'/%3E%3C/svg%3E">
+<meta name="description" content="Mo's Closet: pick a piece from the wardrobe and get the rest of the outfit, backed by menswear research.">
+<meta name="theme-color" content="#edf2f7">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;1,9..144,500&family=Inter:wght@400;500;600;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
+<script>
+  // Pick the season before first paint, same as rahnama.top
+  try {
+    const saved = localStorage.getItem('mos-closet-season') || 'auto';
+    const m = new Date().getMonth();
+    const auto = m < 2 || m === 11 ? 'winter' : m < 5 ? 'spring' : m < 8 ? 'summer' : 'autumn';
+    document.documentElement.dataset.season = saved === 'auto' ? auto : saved;
+  } catch {}
+</script>
 </head>
 <body>
-<header class="hero">
-  <div class="w">
-    <h1>Mo's Closet</h1>
-    <p>Tap the pieces you want to wear. The rest of the outfit fills in from what goes with them.</p>
-    <div class="ctl">
-      <div class="grp" role="group" aria-label="Weather" id="weather"></div>
-      <div class="grp" role="group" aria-label="Occasion" id="occasion"></div>
+<div class="shell">
+  <header class="top">
+    <a class="brand" href="https://rahnama.top/"><img src="icon.svg" alt="" width="36" height="36"><span>Mo's Closet</span></a>
+    <nav class="links"><a href="#pick">Pick</a><a href="#looks">Looks</a><a href="#research">Research</a><a href="https://rahnama.top/">rahnama.top</a></nav>
+  </header>
+
+  <section class="hero">
+    <div>
+      <p class="eyebrow">Outfit picker</p>
+      <h1>What to wear today.</h1>
     </div>
-  </div>
-  <div class="pal" id="pal" aria-hidden="true"></div>
-</header>
-
-<main class="w">
-  <section>
-    <div class="head">
-      <h2>Pick pieces</h2>
-      <button class="ghost" id="clear" type="button">Clear picks</button>
+    <div class="hero-side">
+      <p class="hero-copy">Tap the pieces you want to wear. The rest of the outfit fills in from what goes with them, and every suggestion links to the research behind it.</p>
+      <div class="ctl">
+        <div class="grp" role="group" aria-label="Weather" id="weather"></div>
+        <div class="grp" role="group" aria-label="Occasion" id="occasion"></div>
+      </div>
     </div>
-    <div id="picker"></div>
   </section>
 
-  <section>
-    <div class="head">
-      <h2 id="sugTitle">Suggested outfits</h2>
-      <span class="count" id="count"></span>
-    </div>
-    <div id="blocked" class="blocked" hidden></div>
-    <div class="grid" id="suggestions"></div>
-  </section>
+  <main>
+    <section id="pick">
+      <div class="head">
+        <div><p class="eyebrow">01 · Your picks</p><h2>Pick pieces</h2></div>
+        <button class="ghost" id="clear" type="button">Clear picks</button>
+      </div>
+      <div class="panel" id="picker"></div>
+    </section>
 
-  <section>
-    <h2>Saved looks</h2>
-    <p class="sub">The outfits from your winter plan. Tap one to wear it.</p>
-    <div class="grid" id="looks"></div>
-  </section>
+    <section>
+      <div class="head">
+        <div><p class="eyebrow">02 · Suggestions</p><h2 id="sugTitle">Suggested outfits</h2></div>
+        <span class="count" id="count"></span>
+      </div>
+      <div id="blocked" class="blocked" hidden></div>
+      <div class="grid" id="suggestions"></div>
+    </section>
 
-  <section>
-    <h2>The research behind the rules</h2>
-    <p class="sub">Every suggestion and warning links to the source it comes from.</p>
-    <div class="rules" id="research"></div>
-  </section>
-</main>
+    <section id="looks-section">
+      <div class="head" id="looks-head">
+        <div><p class="eyebrow">03 · Saved looks</p><h2>From the winter plan</h2></div>
+      </div>
+      <div class="grid" id="looks"></div>
+    </section>
 
-<footer class="w">Colours are approximations. Edit <code>public/js/data.js</code> to change the wardrobe.</footer>
+    <section id="research-section">
+      <div class="head">
+        <div><p class="eyebrow">04 · Research</p><h2>Why the rules say so</h2></div>
+      </div>
+      <p class="sub">Every suggestion and warning links to the source it comes from.</p>
+      <div class="rules" id="research"></div>
+    </section>
+  </main>
 
+  <footer class="foot">
+    <span>Colours are approximations. Edit <code>public/js/data.js</code> to change the wardrobe.</span>
+    <div class="seasons" role="group" aria-label="Season theme" id="seasons"></div>
+    <span>© 2026 Mo Rahnama</span>
+  </footer>
+</div>
 <script type="module" src="js/app.js"></script>
 </body>
 </html>

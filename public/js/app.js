@@ -127,6 +127,23 @@ function render() {
 $('research').innerHTML = Object.values(SOURCES).map((S) =>
   `<div class="box"><h3>${S.rule}</h3><p>${S.fact}</p><p class="by">${S.url ? `<a href="${S.url}" target="_blank" rel="noopener">${S.name}</a>` : S.name}</p></div>`).join('');
 
-$('pal').innerHTML = ['camel', 'coat', 'green', 'red', 'tan', 'hoodie', 'dshirt', 'white', 'lj', 'np', 'clarks', 'cit', 'puffer', 'high']
-  .map((k) => `<div style="background:${ITEMS[k].hex}"></div>`).join('');
+// Season theme switcher, same as rahnama.top
+const SEASONS = ['auto', 'winter', 'spring', 'summer', 'autumn'];
+let season = 'auto';
+try { season = localStorage.getItem('mos-closet-season') || 'auto'; } catch {}
+function applySeason() {
+  const m = new Date().getMonth();
+  const auto = m < 2 || m === 11 ? 'winter' : m < 5 ? 'spring' : m < 8 ? 'summer' : 'autumn';
+  document.documentElement.dataset.season = season === 'auto' ? auto : season;
+  $('seasons').innerHTML = SEASONS.map((s) =>
+    `<button type="button" data-s="${s}" aria-pressed="${season === s}">${s[0].toUpperCase() + s.slice(1)}</button>`).join('');
+}
+$('seasons').onclick = (e) => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  season = b.dataset.s;
+  try { localStorage.setItem('mos-closet-season', season); } catch {}
+  applySeason();
+};
+applySeason();
 render();
