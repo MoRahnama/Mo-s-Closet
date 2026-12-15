@@ -104,3 +104,32 @@ test('dress shoes work with black jeans but not light jeans', () => {
   assert.ok(suggest({ shoes: 'dress', pants: 'bj' }, { weather: 'cold', occasion: 'date' }).outfits.length > 0);
   assert.equal(suggest({ shoes: 'dress', pants: 'lj' }, { weather: 'cold', occasion: 'date' }).outfits.length, 0);
 });
+
+test('picker: every piece left open can still make a working outfit', async () => {
+  const { availability } = await import('../public/js/engine.js');
+  const ctx = { weather: 'cold', occasion: 'everyday' };
+  const locked = { pants: 'bj', top: 'red' };
+  const a = availability(locked, ctx);
+  for (const slot of SLOTS)
+    for (const [id, { ok, reason }] of Object.entries(a[slot])) {
+      const picks = { ...locked, [slot]: id };
+      assert.equal(ok, suggest(picks, ctx, 1).outfits.length > 0, `${slot}:${id}`);
+      assert.equal(ok, reason === null, `${slot}:${id}`);
+    }
+});
+
+test('picker: black pants grey out the tan Clarks with the black-pants rule', async () => {
+  const { availability } = await import('../public/js/engine.js');
+  const a = availability({ pants: 'bj' }, { weather: 'cold', occasion: 'smart' });
+  assert.equal(a.shoes.clarks.ok, false);
+  assert.equal(a.shoes.clarks.reason.src, 'blackPants');
+  assert.ok(a.shoes.aldo.ok);
+  assert.ok(a.pants.lj.ok, 'other pants stay open so the pick can be swapped');
+});
+
+test('picker: snow greys out the suede bomber even with no picks', async () => {
+  const { availability } = await import('../public/js/engine.js');
+  const a = availability({}, { weather: 'snow', occasion: 'everyday' });
+  assert.equal(a.jacket.camel.ok, false);
+  assert.match(a.jacket.camel.reason.msg, /suede bomber/);
+});

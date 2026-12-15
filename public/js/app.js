@@ -1,5 +1,5 @@
 import { ITEMS, SLOTS, SLOT_NAMES, WEATHER, OCCASIONS, LOOKS } from './data.js';
-import { suggest, problems, score, lookFor } from './engine.js';
+import { suggest, problems, score, lookFor, availability } from './engine.js';
 import { SOURCES } from './sources.js';
 
 const $ = (id) => document.getElementById(id);
@@ -28,11 +28,21 @@ function chips(el, options, key) {
   };
 }
 
+// Pieces that can't make a working outfit with the current picks are greyed
+// out. Tapping one shows the rule that blocks it instead of picking it.
+let note = null; // { slot, id } of the greyed-out piece last tapped
 function picker() {
+  const ctx = { weather: state.weather, occasion: state.occasion };
+  const avail = availability(state.locked, ctx);
   $('picker').innerHTML = SLOTS.map((slot) => {
     const ids = Object.keys(ITEMS).filter((k) => ITEMS[k].slot === slot);
-    return `<div class="slot"><h3>${SLOT_NAMES[slot]}</h3><div class="items">${ids.map((id) =>
-      `<button class="item" type="button" data-slot="${slot}" data-id="${id}" aria-pressed="${state.locked[slot] === id}">${swatch(id)}<span>${ITEMS[id].name}</span></button>`).join('')}</div></div>`;
+    const shown = note && note.slot === slot && avail[slot][note.id];
+    return `<div class="slot"><h3>${SLOT_NAMES[slot]}</h3><div class="items">${ids.map((id) => {
+      const { ok, reason } = avail[slot][id];
+      const picked = state.locked[slot] === id;
+      const tip = reason ? ` title="${reason.msg.replace(/"/g, '&quot;')}"` : '';
+      return `<button class="item${ok ? '' : ' off'}" type="button" data-slot="${slot}" data-id="${id}" aria-pressed="${picked}"${ok || picked ? '' : ' aria-disabled="true"'}${tip}>${swatch(id)}<span>${ITEMS[id].name}</span></button>`;
+    }).join('')}</div>${shown && shown.reason ? `<p class="why-off">${shown.reason.msg}${cite(shown.reason.src)}</p>` : ''}</div>`;
   }).join('');
 }
 
@@ -40,13 +50,25 @@ $('picker').onclick = (e) => {
   const b = e.target.closest('.item');
   if (!b) return;
   const { slot, id } = b.dataset;
+  if (b.getAttribute('aria-disabled') === 'true') {
+    note = note && note.slot === slot && note.id === id ? null : { slot, id };
+    picker();
+    return;
+  }
+  note = null;
   if (state.locked[slot] === id) delete state.locked[slot];
   else state.locked[slot] = id;
   save();
   render();
 };
 
-$('clear').onclick = () => { state.locked = {}; save(); render(); };
+// Other parts of the page (like the mannequin preview) can listen for
+// 'closet:picks' on document; detail is { locked, weather, occasion }.
+const announce = () => document.dispatchEvent(new CustomEvent('closet:picks', {
+  detail: { locked: { ...state.locked }, weather: state.weather, occasion: state.occasion },
+}));
+
+$('clear').onclick = () => { state.locked = {}; note = null; save(); render(); };
 
 const cite = (src) => {
   const S = SOURCES[src];
@@ -122,6 +144,7 @@ function render() {
   picker();
   suggestions();
   looks();
+  announce();
 }
 
 $('research').innerHTML = Object.values(SOURCES).map((S) =>

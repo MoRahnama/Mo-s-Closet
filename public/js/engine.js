@@ -170,3 +170,50 @@ export function suggest(locked = {}, ctx = {}, n = 6) {
   }
   return { outfits: picked, blocked, total: ranked.length };
 }
+
+// For the picker: which pieces still lead to at least one outfit that passes
+// the hard rules, given the other picks. A slot's own pick is ignored, so the
+// other pieces in that slot show whether they could replace it.
+// Returns { slot: { itemId: { ok, reason } } }; reason is the { msg, src } that
+// blocks every outfit with that piece (or the most common one), null when ok.
+export function availability(locked = {}, ctx = {}) {
+  const tally = {};
+  for (const slot of SLOTS) {
+    tally[slot] = {};
+    for (const id of Object.keys(ITEMS)) if (ITEMS[id].slot === slot) tally[slot][id] = { ok: false, seen: 0, why: new Map() };
+  }
+  const lockedSlots = Object.keys(locked);
+  for (const o of allOutfits()) {
+    const off = lockedSlots.filter((s) => (o[s] ?? null) !== locked[s]);
+    if (off.length > 1) continue;
+    // Which (slot, item) pairs this outfit speaks for: every slot when it
+    // matches all picks, otherwise only the one slot it differs in.
+    const targets = (off.length ? off : SLOTS).filter((s) => o[s] != null && tally[s][o[s]]);
+    if (!targets.length) continue;
+    const p = problems(o, ctx);
+    for (const s of targets) {
+      const t = tally[s][o[s]];
+      t.seen++;
+      if (!p.length) t.ok = true;
+      else for (const r of p) {
+        const b = t.why.get(r.msg) || { ...r, n: 0 };
+        b.n++;
+        t.why.set(r.msg, b);
+      }
+    }
+  }
+  const out = {};
+  for (const slot of SLOTS) {
+    out[slot] = {};
+    for (const [id, t] of Object.entries(tally[slot])) {
+      let reason = null;
+      if (!t.ok) {
+        const sorted = [...t.why.values()].sort((a, b) => b.n - a.n);
+        const r = sorted.find((b) => b.n === t.seen) || sorted[0];
+        reason = r ? { msg: r.msg, src: r.src } : null;
+      }
+      out[slot][id] = { ok: t.ok, reason };
+    }
+  }
+  return out;
+}
