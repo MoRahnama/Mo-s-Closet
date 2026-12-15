@@ -1,5 +1,6 @@
 import { ITEMS, SLOTS, SLOT_NAMES, WEATHER, OCCASIONS, LOOKS } from './data.js';
 import { suggest, problems, score, lookFor } from './engine.js';
+import { SOURCES } from './sources.js';
 
 const $ = (id) => document.getElementById(id);
 const KEY = 'mos-closet';
@@ -47,11 +48,20 @@ $('picker').onclick = (e) => {
 
 $('clear').onclick = () => { state.locked = {}; save(); render(); };
 
+const cite = (src) => {
+  const S = SOURCES[src];
+  if (!S) return '';
+  return S.url
+    ? ` <a class="src" href="${S.url}" target="_blank" rel="noopener" title="${S.fact.replace(/"/g, '&quot;')}">${S.name}</a>`
+    : ` <span class="src">${S.name}</span>`;
+};
+const li = (r) => `<li>${r.msg}${cite(r.src)}</li>`;
+
 function card(o, title, why, warn, button) {
   const top = o.under
     ? `<div class="sw"><i style="background:${ITEMS[o.top].hex}"></i><i style="background:${ITEMS[o.under].hex}"></i></div>`
     : swatch(o.top);
-  const topLabel = ITEMS[o.top].name + (o.under ? ` + ${ITEMS[o.under].name.toLowerCase()} collar` : '');
+  const topLabel = ITEMS[o.top].name + (o.under ? ` + ${ITEMS[o.under].name.toLowerCase()}` : '');
   const cell = (sw, lb) => `<div>${sw}<div class="lb">${lb}</div></div>`;
   return `<article class="card">
     <div class="top"><h3>${title}</h3></div>
@@ -62,8 +72,8 @@ function card(o, title, why, warn, button) {
       ${cell(swatch(o.shoes), ITEMS[o.shoes].name)}
       ${cell(swatch(o.watch), ITEMS[o.watch].name)}
     </div>
-    ${why.length ? `<ul class="why">${why.map((w) => `<li>${w}</li>`).join('')}</ul>` : ''}
-    ${warn.length ? `<ul class="warn">${warn.map((w) => `<li>${w}</li>`).join('')}</ul>` : ''}
+    ${why.length ? `<ul class="why">${why.map(li).join('')}</ul>` : ''}
+    ${warn.length ? `<ul class="warn">${warn.map(li).join('')}</ul>` : ''}
     ${button || ''}
   </article>`;
 }
@@ -76,12 +86,12 @@ function suggestions() {
   $('count').textContent = total ? `${total} combinations work` : '';
   $('blocked').hidden = !blocked.length;
   $('blocked').innerHTML = blocked.length
-    ? `<b>Nothing works with these picks</b><ul>${blocked.map((r) => `<li>${r}</li>`).join('')}</ul>`
+    ? `<b>Nothing works with these picks</b><ul>${blocked.map(li).join('')}</ul>`
     : '';
   $('suggestions').innerHTML = outfits.map((r, i) => {
     const look = lookFor(r.o);
     const title = look ? look.name : i === 0 ? 'Best match' : `Option ${i + 1}`;
-    return card(r.o, title, r.why.filter((w) => !w.startsWith('From your plan')), r.warn);
+    return card(r.o, title, r.why.filter((w) => w.src !== 'plan'), r.warn);
   }).join('');
 }
 
@@ -113,6 +123,9 @@ function render() {
   suggestions();
   looks();
 }
+
+$('research').innerHTML = Object.values(SOURCES).map((S) =>
+  `<div class="box"><h3>${S.rule}</h3><p>${S.fact}</p><p class="by">${S.url ? `<a href="${S.url}" target="_blank" rel="noopener">${S.name}</a>` : S.name}</p></div>`).join('');
 
 $('pal').innerHTML = ['camel', 'coat', 'green', 'red', 'tan', 'hoodie', 'dshirt', 'white', 'lj', 'np', 'clarks', 'cit', 'puffer', 'high']
   .map((k) => `<div style="background:${ITEMS[k].hex}"></div>`).join('');

@@ -29,7 +29,7 @@ export const ITEMS = {
   white:  { slot: 'top', name: 'White shirt',          hex: '#f4f4f2', f: 2.6, kind: 'shirt' },
   lblue:  { slot: 'top', name: 'Light blue shirt',     hex: '#bcd6e6', f: 2.2, kind: 'shirt' },
 
-  // Shirts worn under a sweater, collar out. over: sweaters it suits.
+  // Shirts worn under a sweater, collar tucked inside the neckline. over: sweaters it suits.
   u_white:  { slot: 'under', name: 'White shirt',          hex: '#f4f4f2', over: ['green', 'tan', 'red'], same: 'white' },
   u_dshirt: { slot: 'under', name: 'Denim shirt',          hex: '#22304a', over: ['tan'], same: 'dshirt' },
   u_ging:   { slot: 'under', name: 'Gingham shirt',        hex: '#b9a7b8', over: ['tan'], same: 'ging' },

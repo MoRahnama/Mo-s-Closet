@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { problems, suggest, allOutfits } from '../public/js/engine.js';
+import { problems, suggest, allOutfits, score } from '../public/js/engine.js';
 import { LOOKS, ITEMS, SLOTS } from '../public/js/data.js';
 
 const ctxFor = {
@@ -28,10 +28,10 @@ test('tan Clarks never go with black pants', () => {
     if (o.shoes === 'clarks' && ITEMS[o.pants].black) assert.ok(problems(o).length, JSON.stringify(o));
 });
 
-test('brown leather straps never go with black leather shoes', () => {
-  const r = suggest({ watch: 'fb', shoes: 'aldo' }, { weather: 'cold', occasion: 'everyday' });
+test('brown leather straps never go with black dress shoes', () => {
+  const r = suggest({ watch: 'fb', shoes: 'dress' }, { weather: 'cold', occasion: 'smart' });
   assert.equal(r.outfits.length, 0);
-  assert.match(r.blocked[0], /leather/);
+  assert.match(r.blocked[0].msg, /leather/);
 });
 
 test('suggestions always include the locked pieces', () => {
@@ -66,7 +66,7 @@ test('interview outfits use the coat, dress shoes and the white shirt', () => {
 test('the suede bomber is explained away in snow', () => {
   const r = suggest({ jacket: 'camel' }, { weather: 'snow', occasion: 'everyday' });
   assert.equal(r.outfits.length, 0);
-  assert.ok(r.blocked.some((m) => m.includes('suede bomber')));
+  assert.ok(r.blocked.some((b) => b.msg.includes('suede bomber')));
 });
 
 test('suggestions are varied, not one outfit with a different watch', () => {
@@ -81,10 +81,26 @@ test('suggestions are varied, not one outfit with a different watch', () => {
 test('a shirt cannot be both the top and the layer underneath', () => {
   const r = suggest({ top: 'dshirt', under: 'u_dshirt' }, { weather: 'cold', occasion: 'everyday' });
   assert.equal(r.outfits.length, 0);
-  assert.match(r.blocked[0], /both the top and the shirt underneath/);
+  assert.match(r.blocked[0].msg, /both the top and the shirt underneath/);
 });
 
 test('beige winter boots work in snow', () => {
   const r = suggest({ shoes: 'high' }, { weather: 'snow', occasion: 'everyday' });
   assert.ok(r.outfits.length > 0);
+});
+
+test('every rule message points at a known source', async () => {
+  const { SOURCES } = await import('../public/js/sources.js');
+  const ctxs = [{}, { weather: 'snow' }, { weather: 'cold' }, { weather: 'mild' }, { occasion: 'everyday' }, { occasion: 'interview' }, { occasion: 'smart' }];
+  for (const c of ctxs)
+    for (const o of allOutfits()) {
+      for (const p of problems(o, c)) assert.ok(SOURCES[p.src], p.msg);
+      const s = score(o, c);
+      for (const r of [...s.why, ...s.warn]) assert.ok(SOURCES[r.src], r.msg);
+    }
+});
+
+test('dress shoes work with black jeans but not light jeans', () => {
+  assert.ok(suggest({ shoes: 'dress', pants: 'bj' }, { weather: 'cold', occasion: 'date' }).outfits.length > 0);
+  assert.equal(suggest({ shoes: 'dress', pants: 'lj' }, { weather: 'cold', occasion: 'date' }).outfits.length, 0);
 });

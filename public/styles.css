@@ -74,3 +74,10 @@ section h2 { font-size: clamp(24px, 4.5vw, 32px); }
 .box ul { margin: 0; padding-left: 18px; font-size: 15px; }
 .box li { margin: 5px 0; }
 footer { color: var(--mute); font-size: 13px; padding: 26px 16px 40px; }
+
+/* Sources */
+.src { font-size: 12px; color: var(--mute); margin-left: 4px; white-space: nowrap; }
+a.src { text-decoration: underline; text-underline-offset: 2px; }
+.box p { margin: 0 0 6px; font-size: 15px; }
+.box .by { font-size: 13px; color: var(--mute); }
+.box .by a { color: inherit; }

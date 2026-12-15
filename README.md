@@ -8,6 +8,7 @@ Live at **https://wardrobe.rahnama.top**
 
 - `public/js/data.js`: the wardrobe, the occasions and the saved looks. Edit this to add or remove clothes.
 - `public/js/engine.js`: the rules. `problems()` holds hard rules (combinations that never work), `score()` holds soft rules (what makes an outfit better), and `suggest()` ranks every combination that contains the pieces you picked.
+- `public/js/sources.js`: the research behind each rule. Every message the engine shows links to one of these.
 - `public/js/app.js`: the page.
 
 The rules follow common menswear guidance: leather watch straps match shoe leather, black pants take black shoes, tan shoes with navy are smart-casual only, double denim needs contrast, and every outfit gets a dark anchor.

@@ -1,7 +1,9 @@
 // Outfit rules. Pure functions, no DOM, so they can be tested with node --test.
+// Every message carries src: a key into SOURCES (sources.js) with the research behind it.
 import { ITEMS, SLOTS, LOOKS, OCCASIONS } from './data.js';
 
 const ids = (slot) => Object.keys(ITEMS).filter((k) => ITEMS[k].slot === slot);
+const lower = (s) => s.toLowerCase();
 
 export function lum(hex) {
   const n = parseInt(hex.slice(1), 16);
@@ -23,53 +25,55 @@ export function* allOutfits() {
               yield { jacket, top, under, pants, shoes, watch };
 }
 
-// Hard rules. Returns the reasons an outfit doesn't work (empty = fine).
+// Hard rules: combinations that never work. Returns [{ msg, src }], empty = fine.
 export function problems(o, ctx = {}) {
   const J = ITEMS[o.jacket], T = ITEMS[o.top], U = o.under && ITEMS[o.under];
   const P = ITEMS[o.pants], S = ITEMS[o.shoes], W = ITEMS[o.watch];
   const out = [];
-  const add = (m) => out.push(m);
+  const add = (msg, src) => out.push({ msg, src });
 
   // Layering
   if (U) {
-    if (U.same === o.top) add(`You picked the ${T.name.toLowerCase()} as both the top and the shirt underneath.`);
-    else if (T.kind !== 'sweater') add(`A shirt underneath only works with a sweater on top, and the ${T.name.toLowerCase()} isn't a sweater.`);
-    else if (!U.over.includes(o.top)) add(`The ${U.name.toLowerCase()} doesn't suit the ${T.name} as a collar layer.`);
+    if (U.same === o.top) add(`You picked the ${lower(T.name)} as both the top and the shirt underneath.`, 'collar');
+    else if (T.kind !== 'sweater') add(`A shirt underneath only works with a sweater on top, and the ${lower(T.name)} isn't a sweater.`, 'collar');
+    else if (!U.over.includes(o.top)) add(`The ${lower(U.name)} doesn't suit the ${T.name} as a layer underneath.`, 'collar');
   }
 
   // Shoes and pants
-  if (o.shoes === 'clarks' && P.black) add('Tan Clarks with black pants clash. Black pants need black shoes.');
-  if (P.dress && S.casual) add(`Dress pants with the ${S.name.toLowerCase()} look mismatched.`);
-  if (o.shoes === 'dress' && !P.dress) add('Black dress shoes need dress pants, not jeans.');
+  if (o.shoes === 'clarks' && P.black) add('Tan Clarks with black pants clash. Black pants need black shoes.', 'blackPants');
+  if (P.dress && S.casual) add(`Dress pants with the ${lower(S.name)} look mismatched.`, 'formality');
+  if (o.shoes === 'dress' && o.pants === 'lj') add('Dress shoes only work with dark jeans, not light ones.', 'dressJeans');
 
   // Jacket and pants
-  if (o.jacket === 'camel' && o.pants === 'bp') add('Black dress pants are too formal for the suede bomber.');
-  if (o.jacket === 'puffer' && P.dress) add('The puffer is too casual for dress pants.');
+  if (o.jacket === 'camel' && o.pants === 'bp') add('Black dress pants are too formal for the suede bomber.', 'formality');
+  if (o.jacket === 'puffer' && P.dress) add('The puffer is too casual for dress pants.', 'formality');
 
   // Colour
-  if (o.top === 'tan' && o.pants === 'lj') add('Tan sweater with light jeans looks washed out. Wear dark pants.');
-  if (J.denim && (T.denim || (U && U.same === 'dshirt'))) add('Denim jacket over a denim shirt in the same dark wash needs more contrast.');
+  if (o.top === 'tan' && o.pants === 'lj') add('Tan sweater with light jeans looks washed out. Wear dark pants.', 'contrast');
+  if (J.denim && (T.denim || (U && U.same === 'dshirt'))) add('Denim jacket over a denim shirt in the same dark wash needs more contrast.', 'denim');
 
-  // Watch strap follows shoe leather
-  if (W.strap === 'brown' && S.leather === 'black') add('A brown leather watch strap clashes with black leather shoes. Match leather to leather.');
-  if (W.strap === 'blue' && S.leather) add('The blue Fossil strap is for casual outfits, not leather shoes.');
-  if (o.watch === 'gb' && o.shoes === 'dress') add('The black silicone Garmin strap is too sporty for dress shoes.');
+  // Watch: strict only with dress shoes; casual mismatches are scored down instead
+  if (o.shoes === 'dress') {
+    if (W.strap === 'brown') add('A brown leather watch strap clashes with black dress shoes. Match leather to leather.', 'leather');
+    if (W.strap === 'blue') add('The blue Fossil strap is too casual for black dress shoes.', 'leather');
+    if (W.strap === 'rubber') add('The black silicone Garmin strap is too sporty for dress shoes.', 'sporty');
+  }
 
   // Weather
   if (ctx.weather === 'snow') {
     const changeAtVenue = o.shoes === 'dress' && ['interview', 'smart'].includes(ctx.occasion);
-    if (!S.snow && !changeAtVenue) add(`${S.name} won't survive snow and slush. Wear the Aldo or beige winter boots.`);
-    if (!J.wet) add(`The ${J.name.toLowerCase()} isn't made for snow.`);
+    if (!S.snow && !changeAtVenue) add(`${S.name} won't survive snow and slush. Wear the Aldo or beige winter boots.`, o.shoes === 'clarks' ? 'suede' : 'weather');
+    if (!J.wet) add(`The ${lower(J.name)} isn't made for snow.`, o.jacket === 'camel' ? 'suede' : 'weather');
   }
-  if (ctx.weather === 'cold' && J.warmth < 2) add(`The ${J.name.toLowerCase()} isn't warm enough for winter.`);
+  if (ctx.weather === 'cold' && J.warmth < 2) add(`The ${lower(J.name)} isn't warm enough for winter.`, 'weather');
 
   // Occasion
-  if (ctx.occasion === 'everyday' && (P.dress || o.shoes === 'dress')) add('Dress pants and dress shoes are too formal for everyday.');
+  if (ctx.occasion === 'everyday' && (P.dress || o.shoes === 'dress')) add('Dress pants and dress shoes are too formal for everyday.', 'occasion');
   if (ctx.occasion === 'interview') {
-    if (o.jacket !== 'coat') add('For an interview, wear the black overcoat.');
-    if (!P.dress) add('For an interview, wear dress pants.');
-    if (o.shoes !== 'dress') add('For an interview, wear the black dress shoes.');
-    if (o.top !== 'white' && o.under !== 'u_white') add('For an interview, wear the white shirt.');
+    if (o.jacket !== 'coat') add('For an interview, wear the black overcoat.', 'occasion');
+    if (!P.dress) add('For an interview, wear dress pants.', 'occasion');
+    if (o.shoes !== 'dress') add('For an interview, wear the black dress shoes.', 'occasion');
+    if (o.top !== 'white' && o.under !== 'u_white') add('For an interview, wear the white shirt.', 'occasion');
   }
   return out;
 }
@@ -77,52 +81,53 @@ export function problems(o, ctx = {}) {
 const same = (a, b) => SLOTS.every((s) => (a[s] ?? null) === (b[s] ?? null));
 export const lookFor = (o) => LOOKS.find((l) => same(l.o, o));
 
-// Soft rules. Higher is better. Reasons explain the score to the user.
+// Soft rules: points up or down. why/warn are [{ msg, src }] shown to the user.
 export function score(o, ctx = {}) {
   const J = ITEMS[o.jacket], T = ITEMS[o.top], P = ITEMS[o.pants], S = ITEMS[o.shoes], W = ITEMS[o.watch];
   let s = 0;
   const why = [], warn = [];
+  const good = (pts, msg, src) => { s += pts; why.push({ msg, src }); };
+  const bad = (pts, msg, src) => { s -= pts; if (msg) warn.push({ msg, src }); };
 
   const look = lookFor(o);
-  if (look) { s += 12; why.push(`From your plan: ${look.name}`); }
+  if (look) good(12, `From your plan: ${look.name}`, 'plan');
 
-  // Balance: something dark to anchor the outfit, never everything pale
+  // Contrast: something dark to anchor the outfit, never everything pale
   const L = { j: lum(J.hex), t: lum(T.hex), p: lum(P.hex), s: lum(S.hex) };
-  if (L.p < 0.06 || L.s < 0.06) { s += 6; why.push('Dark pants or shoes anchor the outfit'); }
-  if (L.j > 0.2 && L.t > 0.2 && L.p > 0.2) { s -= 15; warn.push('Lots of pale colours together'); }
+  if (L.p < 0.06 || L.s < 0.06) good(6, 'Dark pants or shoes anchor the outfit', 'contrast');
+  if (L.j > 0.2 && L.t > 0.2 && L.p > 0.2) bad(15, 'Lots of pale colours together', 'contrast');
 
-  // Formality should be consistent across pieces and fit the occasion
+  // Formality: consistent across pieces, and right for the occasion
   const fs = [J.f, T.f, P.f, S.f];
   const spread = Math.max(...fs) - Math.min(...fs);
-  if (spread > 1.2) s -= 8 * (spread - 1.2);
+  if (spread > 1.2) bad(8 * (spread - 1.2), spread > 1.6 ? 'Mixes very casual and very dressy pieces' : null, 'formality');
   const avg = fs.reduce((a, b) => a + b, 0) / fs.length;
   const target = (OCCASIONS[ctx.occasion] || OCCASIONS.everyday).target;
   s -= 6 * Math.abs(avg - target);
 
-  // Colour pairings backed by menswear guides
-  if (o.jacket === 'camel' && o.top === 'green') { s += 5; why.push('Olive and camel are a classic pair'); }
-  if (o.top === 'red' && (P.black || o.pants === 'lj')) { s += 4; why.push('Red stands out against black or denim'); }
-  if (o.jacket === 'coat') { s += 2; why.push('A black overcoat goes with everything'); }
-  if (o.top === 'dshirt' && o.pants === 'lj') { s += 3; why.push('Dark shirt, light jeans: denim with contrast'); }
-  if (o.under) { s += 2; why.push('Collar out adds warmth and a sharper frame'); }
+  // Colour pairings
+  if (o.jacket === 'camel' && o.top === 'green') good(5, 'Olive and camel are a classic pair', 'olive');
+  if (o.jacket === 'camel' && (P.black || o.pants === 'lj')) good(2, 'Camel looks best with black or light jeans', 'camel');
+  if (o.top === 'red' && (P.black || o.pants === 'lj')) good(4, 'Red stands out against black or denim', 'red');
+  if (o.jacket === 'coat') good(2, 'A black overcoat goes with everything', 'blackCoat');
+  if (o.top === 'dshirt' && o.pants === 'lj') good(3, 'Dark shirt, light jeans: denim with contrast', 'denim');
+  if (o.under) good(2, 'A shirt under the sweater adds warmth and polish', 'collar');
+  if (o.shoes === 'clarks' && o.pants === 'np') warn.push({ msg: 'Tan with navy is smart-casual. Not for formal events', src: 'tanNavy' });
 
   // Watch
-  if (W.strap === 'brown' && S.leather === 'brown') { s += 6; why.push('Watch strap matches the shoes'); }
-  if (W.strap === 'metal') { s += 3; why.push('Steel watch works with anything'); }
-  if (W.strap === 'rubber' && avg > 2.2) s -= 5;
-  if (W.strap === 'brown' && o.jacket === 'camel' && !S.leather) s += 2;
+  if (W.strap === 'brown' && S.leather === 'brown') good(6, 'Watch strap matches the shoes', 'leather');
+  if (W.strap === 'brown' && S.leather === 'black') bad(10, 'Brown strap with black boots: fine casually, better matched', 'leatherRelaxed');
+  if (W.strap === 'blue' && S.leather) bad(6, null, 'leatherRelaxed');
+  if (W.strap === 'metal') good(3, 'Steel watch works with anything', 'silver');
+  if (W.strap === 'rubber' && avg > 2.2) bad(5, null, 'sporty');
 
   // Weather and comfort
   if (ctx.weather === 'mild' && o.jacket === 'puffer') s -= 10;
-  if (ctx.weather === 'mild' && o.jacket === 'denimj') { s += 4; why.push('Good weather for the denim jacket'); }
-  if (ctx.weather === 'snow' && o.shoes === 'dress') warn.push('Walk there in the Aldo boots and change into the dress shoes');
-  if (ctx.weather === 'cold' && o.jacket === 'camel' && !S.snow) warn.push('Check for slush before wearing suede');
-  if (S.uncomfortable) {
-    warn.push('Tan Clarks: only for sit-down events, not much walking');
-    if (ctx.occasion !== 'smart') s -= 20;
-  }
-  if (o.jacket === 'denimj' && ctx.weather === 'mild' && o.top !== 'hoodie') warn.push('Add the hoodie underneath on cool days');
-  if (o.jacket === 'camel' && S.leather === 'black' && W.strap === 'brown') s -= 5;
+  if (ctx.weather === 'mild' && o.jacket === 'denimj') good(4, 'Good weather for the denim jacket', 'weather');
+  if (ctx.weather === 'cold' && o.jacket === 'camel') warn.push({ msg: 'Suede: check for slush and salt first', src: 'suede' });
+  if (ctx.weather === 'snow' && o.shoes === 'dress') warn.push({ msg: 'Walk there in winter boots and change into the dress shoes', src: 'weather' });
+  if (o.jacket === 'denimj' && ctx.weather === 'mild' && o.top !== 'hoodie') warn.push({ msg: 'Add the hoodie underneath on cool days', src: 'weather' });
+  if (S.uncomfortable) bad(ctx.occasion === 'smart' ? 0 : 20, 'Tan Clarks: only for sit-down events, not much walking', 'comfort');
 
   return { score: Math.round(s * 10) / 10, why, warn };
 }
@@ -140,7 +145,11 @@ export function suggest(locked = {}, ctx = {}, n = 6) {
     seen++;
     const p = problems(o, ctx);
     if (p.length) {
-      for (const r of p) blockers.set(r, (blockers.get(r) || 0) + 1);
+      for (const r of p) {
+        const b = blockers.get(r.msg) || { ...r, n: 0 };
+        b.n++;
+        blockers.set(r.msg, b);
+      }
       continue;
     }
     ranked.push({ o, ...score(o, ctx) });
@@ -155,9 +164,9 @@ export function suggest(locked = {}, ctx = {}, n = 6) {
   // combination with the locked pieces, otherwise the most common ones.
   let blocked = [];
   if (!picked.length) {
-    const sorted = [...blockers.entries()].sort((a, b) => b[1] - a[1]);
-    const always = sorted.filter(([, c]) => c === seen).map(([r]) => r);
-    blocked = (always.length ? always : sorted.slice(0, 3).map(([r]) => r)).slice(0, 3);
+    const sorted = [...blockers.values()].sort((a, b) => b.n - a.n);
+    const always = sorted.filter((b) => b.n === seen);
+    blocked = (always.length ? always : sorted.slice(0, 3)).slice(0, 3).map(({ msg, src }) => ({ msg, src }));
   }
   return { outfits: picked, blocked, total: ranked.length };
 }
