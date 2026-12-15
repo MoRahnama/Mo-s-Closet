@@ -44,11 +44,11 @@ test('suggestions always include the locked pieces', () => {
   }
 });
 
-test('snow means Aldo boots and a snow-ready jacket', () => {
+test('snow means winter boots and a snow-ready jacket', () => {
   const { outfits } = suggest({}, { weather: 'snow', occasion: 'everyday' }, 10);
   assert.ok(outfits.length > 0);
   for (const r of outfits) {
-    assert.equal(r.o.shoes, 'aldo');
+    assert.ok(ITEMS[r.o.shoes].snow, r.o.shoes);
     assert.ok(ITEMS[r.o.jacket].wet);
   }
 });
@@ -76,4 +76,15 @@ test('suggestions are varied, not one outfit with a different watch', () => {
       const d = SLOTS.filter((s) => (outfits[i].o[s] ?? null) !== (outfits[j].o[s] ?? null)).length;
       assert.ok(d >= 2);
     }
+});
+
+test('a shirt cannot be both the top and the layer underneath', () => {
+  const r = suggest({ top: 'dshirt', under: 'u_dshirt' }, { weather: 'cold', occasion: 'everyday' });
+  assert.equal(r.outfits.length, 0);
+  assert.match(r.blocked[0], /both the top and the shirt underneath/);
+});
+
+test('beige winter boots work in snow', () => {
+  const r = suggest({ shoes: 'high' }, { weather: 'snow', occasion: 'everyday' });
+  assert.ok(r.outfits.length > 0);
 });

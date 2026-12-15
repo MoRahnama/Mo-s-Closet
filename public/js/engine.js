@@ -32,13 +32,14 @@ export function problems(o, ctx = {}) {
 
   // Layering
   if (U) {
-    if (T.kind !== 'sweater') add(`${U.name} only goes under a sweater, not the ${T.name}.`);
-    else if (!U.over.includes(o.top)) add(`${U.name} doesn't suit the ${T.name}.`);
+    if (U.same === o.top) add(`You picked the ${T.name.toLowerCase()} as both the top and the shirt underneath.`);
+    else if (T.kind !== 'sweater') add(`A shirt underneath only works with a sweater on top, and the ${T.name.toLowerCase()} isn't a sweater.`);
+    else if (!U.over.includes(o.top)) add(`The ${U.name.toLowerCase()} doesn't suit the ${T.name} as a collar layer.`);
   }
 
   // Shoes and pants
   if (o.shoes === 'clarks' && P.black) add('Tan Clarks with black pants clash. Black pants need black shoes.');
-  if (P.dress && S.sneaker) add('Dress pants with sneakers look mismatched.');
+  if (P.dress && S.casual) add(`Dress pants with the ${S.name.toLowerCase()} look mismatched.`);
   if (o.shoes === 'dress' && !P.dress) add('Black dress shoes need dress pants, not jeans.');
 
   // Jacket and pants
@@ -50,17 +51,17 @@ export function problems(o, ctx = {}) {
   if (J.denim && (T.denim || (U && U.same === 'dshirt'))) add('Denim jacket over a denim shirt in the same dark wash needs more contrast.');
 
   // Watch strap follows shoe leather
-  if (W.strap === 'brown' && S.leather === 'black') add(`The ${W.name} strap clashes with black leather shoes. Match leather to leather.`);
-  if (W.strap === 'blue' && S.leather) add('The blue Fossil strap is for sneaker outfits, not leather shoes.');
+  if (W.strap === 'brown' && S.leather === 'black') add('A brown leather watch strap clashes with black leather shoes. Match leather to leather.');
+  if (W.strap === 'blue' && S.leather) add('The blue Fossil strap is for casual outfits, not leather shoes.');
   if (o.watch === 'gb' && o.shoes === 'dress') add('The black silicone Garmin strap is too sporty for dress shoes.');
 
   // Weather
   if (ctx.weather === 'snow') {
     const changeAtVenue = o.shoes === 'dress' && ['interview', 'smart'].includes(ctx.occasion);
-    if (!S.snow && !changeAtVenue) add(`${S.name} won't survive snow and slush. Wear the Aldo boots.`);
-    if (!J.wet) add(`The ${J.name} isn't made for snow.`);
+    if (!S.snow && !changeAtVenue) add(`${S.name} won't survive snow and slush. Wear the Aldo or beige winter boots.`);
+    if (!J.wet) add(`The ${J.name.toLowerCase()} isn't made for snow.`);
   }
-  if (ctx.weather === 'cold' && J.warmth < 2) add(`The ${J.name} isn't warm enough for winter.`);
+  if (ctx.weather === 'cold' && J.warmth < 2) add(`The ${J.name.toLowerCase()} isn't warm enough for winter.`);
 
   // Occasion
   if (ctx.occasion === 'everyday' && (P.dress || o.shoes === 'dress')) add('Dress pants and dress shoes are too formal for everyday.');

@@ -44,7 +44,7 @@ export const ITEMS = {
 
   // Shoes. leather: black | brown | null. snow: fine in slush.
   aldo:   { slot: 'shoes', name: 'Black Aldo boots',  hex: '#111111', f: 1.5, leather: 'black', snow: true },
-  high:   { slot: 'shoes', name: 'Beige high-tops',   hex: '#d9d2c3', f: 1,   leather: null,    snow: false, sneaker: true },
+  high:   { slot: 'shoes', name: 'Beige winter boots', hex: '#d9d2c3', f: 1,  leather: null,    snow: true,  casual: true },
   clarks: { slot: 'shoes', name: 'Tan Clarks',        hex: '#b87a3d', f: 2.4, leather: 'brown', snow: false, uncomfortable: true },
   dress:  { slot: 'shoes', name: 'Black dress shoes', hex: '#0e0e0e', f: 3,   leather: 'black', snow: false },
 
