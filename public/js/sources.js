@@ -106,7 +106,7 @@ export const SOURCES = {
   },
   weather: {
     rule: 'Dress for the weather',
-    fact: 'Your own call: the denim jacket is too light for a Fredericton winter, and only waterproof boots and coats go out in slush.',
+    fact: 'Your own call: no going out without a jacket in winter, the denim jacket is too light for a Fredericton winter, and only waterproof boots and coats go out in slush.',
     name: 'Common sense',
     url: null,
   },

@@ -67,7 +67,9 @@ function shoes(id) {
 // A shirt or sweater body. hem: how low it sits; cuff: where the sleeve ends.
 function topShape(id, { hem, cuff }) {
   const T = ITEMS[id], c = fill(id), dark = shade(T.hex, -0.25);
-  const sleeve = `M80,96 Q66,102 66,130 L56,${cuff} L74,${cuff + 2} L90,150 Z`;
+  const sleeve = T.short
+    ? 'M80,96 Q66,102 66,130 L62,172 L87,176 L90,150 Z'           // ends above the elbow
+    : `M80,96 Q66,102 66,130 L56,${cuff} L74,${cuff + 2} L90,150 Z`;
   const neck = T.kind === 'shirt' || T.slot === 'under' ? 'L106,84 L120,98 L134,84' : 'L106,88 Q120,102 134,88';
   let s = both(path(sleeve, c));
   s += path(`M78,94 ${neck} L162,94 L157,${hem} L83,${hem} Z`, c);
@@ -83,6 +85,7 @@ function topShape(id, { hem, cuff }) {
   } else if (T.kind === 'shirt') {
     s += both(path('M106,82 L120,99 L101,106 L99,90 Z', c));                          // collar
     s += line(`M120,100 L120,${hem}`, dark, 1);                                       // placket
+    if (T.short) s += both(line('M62,170 L87,174', dark, 2));                         // sleeve hem
     for (let y = 118; y < hem - 6; y += 24) s += `<circle cx="123" cy="${y}" r="1.6" fill="${dark}"/>`;
   }
   return s;

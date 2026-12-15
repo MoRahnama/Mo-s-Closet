@@ -112,7 +112,7 @@ test('picker: every piece left open can still make a working outfit', async () =
   const a = availability(locked, ctx);
   for (const slot of SLOTS)
     for (const [id, { ok, reason }] of Object.entries(a[slot])) {
-      const picks = { ...locked, [slot]: id };
+      const picks = { ...locked, [slot]: id === 'none' ? null : id };
       assert.equal(ok, suggest(picks, ctx, 1).outfits.length > 0, `${slot}:${id}`);
       assert.equal(ok, reason === null, `${slot}:${id}`);
     }
@@ -132,4 +132,33 @@ test('picker: snow greys out the suede bomber even with no picks', async () => {
   const a = availability({}, { weather: 'snow', occasion: 'everyday' });
   assert.equal(a.jacket.camel.ok, false);
   assert.match(a.jacket.camel.reason.msg, /suede bomber/);
+});
+
+test('jacket is optional: shirt and pants alone work on a mild day', () => {
+  const ctx = { weather: 'mild', occasion: 'everyday' };
+  const { outfits } = suggest({ jacket: null, top: 'aqua' }, ctx, 3);
+  assert.ok(outfits.length);
+  for (const r of outfits) {
+    assert.equal(r.o.jacket, null);
+    assert.equal(r.o.under, null);
+  }
+  assert.deepEqual(problems({ jacket: null, top: 'ging', under: null, pants: 'bj', shoes: 'aldo', watch: 'cit' }, ctx), []);
+});
+
+test('no jacket in cold or snow is blocked, with the weather source', () => {
+  for (const weather of ['cold', 'snow']) {
+    const p = problems({ jacket: null, top: 'red', under: null, pants: 'bj', shoes: 'aldo', watch: 'gb' }, { weather, occasion: 'everyday' });
+    assert.ok(p.some((r) => r.src === 'weather' && /without a jacket/.test(r.msg)), weather);
+  }
+});
+
+test('sweater over a shirt with no jacket works when mild', () => {
+  const ctx = { weather: 'mild', occasion: 'everyday' };
+  assert.deepEqual(problems({ jacket: null, top: 'green', under: 'u_white', pants: 'bj', shoes: 'aldo', watch: 'cit' }, ctx), []);
+});
+
+test('picker offers "No jacket", blocked in winter, open when mild', async () => {
+  const { availability } = await import('../public/js/engine.js');
+  assert.equal(availability({}, { weather: 'cold', occasion: 'everyday' }).jacket.none.ok, false);
+  assert.equal(availability({}, { weather: 'mild', occasion: 'everyday' }).jacket.none.ok, true);
 });

@@ -3,6 +3,9 @@
 
 export const SLOTS = ['jacket', 'top', 'under', 'pants', 'shoes', 'watch'];
 
+// Slots you can leave empty on purpose ("No jacket"). Every other slot needs a piece.
+export const OPTIONAL = ['jacket', 'under'];
+
 export const SLOT_NAMES = {
   jacket: 'Jacket',
   top: 'Top',
@@ -19,22 +22,23 @@ export const ITEMS = {
   puffer: { slot: 'jacket', name: 'Navy puffer',        hex: '#1d2a4a', f: 1,   warmth: 4, wet: true },
   denimj: { slot: 'jacket', name: 'Denim jacket',       hex: '#1d2c4a', f: 1.2, warmth: 1, wet: false, denim: true },
 
-  // Tops. kind: sweater | hoodie | shirt
+  // Tops. kind: sweater | hoodie | shirt. short: short sleeves
   green:  { slot: 'top', name: 'Green Scotch & Soda',  hex: '#7e9a5a', f: 1.8, kind: 'sweater' },
   tan:    { slot: 'top', name: 'Tan Scotch & Soda',    hex: '#d6cbb3', f: 1.8, kind: 'sweater' },
   red:    { slot: 'top', name: 'Red Tommy Hilfiger',   hex: '#a3242b', f: 1.8, kind: 'sweater' },
   hoodie: { slot: 'top', name: 'Green Puma hoodie',    hex: '#1f5a52', f: 1,   kind: 'hoodie' },
   dshirt: { slot: 'top', name: 'Denim shirt',          hex: '#22304a', f: 1.6, kind: 'shirt', denim: true },
-  ging:   { slot: 'top', name: 'Gingham shirt',        hex: '#b9a7b8', f: 1.8, kind: 'shirt', pattern: true },
+  ging:   { slot: 'top', name: 'Gingham shirt',        hex: '#b9a7b8', f: 1.5, kind: 'shirt', pattern: true, short: true },
   white:  { slot: 'top', name: 'White shirt',          hex: '#f4f4f2', f: 2.6, kind: 'shirt' },
-  lblue:  { slot: 'top', name: 'Light blue shirt',     hex: '#bcd6e6', f: 2.2, kind: 'shirt' },
+  lblue:  { slot: 'top', name: 'Light blue shirt',     hex: '#bcd6e6', f: 1.8, kind: 'shirt', short: true },
+  aqua:   { slot: 'top', name: 'Aqua short-sleeve',    hex: '#cfe8e6', f: 1.3, kind: 'shirt', short: true },
 
   // Shirts worn under a sweater, collar tucked inside the neckline. over: sweaters it suits.
   u_white:  { slot: 'under', name: 'White shirt',          hex: '#f4f4f2', over: ['green', 'tan', 'red'], same: 'white' },
   u_dshirt: { slot: 'under', name: 'Denim shirt',          hex: '#22304a', over: ['tan'], same: 'dshirt' },
-  u_ging:   { slot: 'under', name: 'Gingham shirt',        hex: '#b9a7b8', over: ['tan'], same: 'ging' },
-  u_lblue:  { slot: 'under', name: 'Light blue shirt',     hex: '#bcd6e6', over: ['green', 'red'], same: 'lblue' },
-  u_aqua:   { slot: 'under', name: 'Aqua short-sleeve',    hex: '#cfe8e6', over: ['green', 'red'] },
+  u_ging:   { slot: 'under', name: 'Gingham shirt',        hex: '#b9a7b8', over: ['tan'], same: 'ging', short: true },
+  u_lblue:  { slot: 'under', name: 'Light blue shirt',     hex: '#bcd6e6', over: ['green', 'red'], same: 'lblue', short: true },
+  u_aqua:   { slot: 'under', name: 'Aqua short-sleeve',    hex: '#cfe8e6', over: ['green', 'red'], same: 'aqua', short: true },
 
   // Pants
   bj: { slot: 'pants', name: 'Black jeans',      hex: '#1e1e1e', f: 1.6, black: true },

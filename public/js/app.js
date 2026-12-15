@@ -1,5 +1,6 @@
-import { ITEMS, SLOTS, SLOT_NAMES, WEATHER, OCCASIONS, LOOKS } from './data.js';
-import { suggest, problems, score, lookFor, availability } from './engine.js';
+import { ITEMS, SLOTS, SLOT_NAMES, WEATHER, OCCASIONS, LOOKS, OPTIONAL } from './data.js';
+import { suggest, problems, score, lookFor, availability, NONE } from './engine.js';
+import { figureHTML } from './figure.js';
 import { SOURCES } from './sources.js';
 
 const $ = (id) => document.getElementById(id);
@@ -9,7 +10,9 @@ let state = { weather: 'cold', occasion: 'everyday', locked: {} };
 try { Object.assign(state, JSON.parse(localStorage.getItem(KEY)) || {}); } catch {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {} };
 
+const NONE_NAME = { jacket: 'No jacket', under: 'Nothing underneath' };
 const swatch = (id) => {
+  if (!id || id === NONE) return '<div class="sw none"></div>';
   const it = ITEMS[id];
   return it.slot === 'watch'
     ? `<div class="sw" style="background:${it.hex}"><div class="dial" style="background:${it.dial}"></div></div>`
@@ -36,12 +39,14 @@ function picker() {
   const avail = availability(state.locked, ctx);
   $('picker').innerHTML = SLOTS.map((slot) => {
     const ids = Object.keys(ITEMS).filter((k) => ITEMS[k].slot === slot);
+    if (OPTIONAL.includes(slot)) ids.unshift(NONE);
     const shown = note && note.slot === slot && avail[slot][note.id];
     return `<div class="slot"><h3>${SLOT_NAMES[slot]}</h3><div class="items">${ids.map((id) => {
       const { ok, reason } = avail[slot][id];
-      const picked = state.locked[slot] === id;
+      const picked = id === NONE ? state.locked[slot] === null : state.locked[slot] === id;
+      const name = id === NONE ? NONE_NAME[slot] : ITEMS[id].name;
       const tip = reason ? ` title="${reason.msg.replace(/"/g, '&quot;')}"` : '';
-      return `<button class="item${ok ? '' : ' off'}" type="button" data-slot="${slot}" data-id="${id}" aria-pressed="${picked}"${ok || picked ? '' : ' aria-disabled="true"'}${tip}>${swatch(id)}<span>${ITEMS[id].name}</span></button>`;
+      return `<button class="item${ok ? '' : ' off'}" type="button" data-slot="${slot}" data-id="${id}" aria-pressed="${picked}"${ok || picked ? '' : ' aria-disabled="true"'}${tip}>${swatch(id)}<span>${name}</span></button>`;
     }).join('')}</div>${shown && shown.reason ? `<p class="why-off">${shown.reason.msg}${cite(shown.reason.src)}</p>` : ''}</div>`;
   }).join('');
 }
@@ -56,8 +61,9 @@ $('picker').onclick = (e) => {
     return;
   }
   note = null;
-  if (state.locked[slot] === id) delete state.locked[slot];
-  else state.locked[slot] = id;
+  const value = id === NONE ? null : id;
+  if (state.locked[slot] === value) delete state.locked[slot];
+  else state.locked[slot] = value;
   save();
   render();
 };
@@ -74,8 +80,8 @@ const cite = (src) => {
   const S = SOURCES[src];
   if (!S) return '';
   return S.url
-    ? ` <a class="src" href="${S.url}" target="_blank" rel="noopener" title="${S.fact.replace(/"/g, '&quot;')}">${S.name}</a>`
-    : ` <span class="src">${S.name}</span>`;
+    ? ` <span class="src">Source: <a href="${S.url}" target="_blank" rel="noopener" title="${S.fact.replace(/"/g, '&quot;')}">${S.name}</a></span>`
+    : ` <span class="src" title="${S.fact.replace(/"/g, '&quot;')}">Source: ${S.name}</span>`;
 };
 const li = (r) => `<li>${r.msg}${cite(r.src)}</li>`;
 
@@ -88,7 +94,7 @@ function card(o, title, why, warn, button) {
   return `<article class="card">
     <div class="top"><h3>${title}</h3></div>
     <div class="row">
-      ${cell(swatch(o.jacket), ITEMS[o.jacket].name)}
+      ${cell(swatch(o.jacket), o.jacket ? ITEMS[o.jacket].name : 'No jacket')}
       ${cell(top, topLabel)}
       ${cell(swatch(o.pants), ITEMS[o.pants].name)}
       ${cell(swatch(o.shoes), ITEMS[o.shoes].name)}
@@ -96,7 +102,7 @@ function card(o, title, why, warn, button) {
     </div>
     ${why.length ? `<ul class="why">${why.map(li).join('')}</ul>` : ''}
     ${warn.length ? `<ul class="warn">${warn.map(li).join('')}</ul>` : ''}
-    ${button || ''}
+    ${button ? `<div class="btns">${button}</div>` : ''}
   </article>`;
 }
 
@@ -110,11 +116,13 @@ function suggestions() {
   $('blocked').innerHTML = blocked.length
     ? `<b>Nothing works with these picks</b><ul>${blocked.map(li).join('')}</ul>`
     : '';
-  $('suggestions').innerHTML = outfits.map((r, i) => {
+  cards = outfits.map((r, i) => {
     const look = lookFor(r.o);
-    const title = look ? look.name : i === 0 ? 'Best match' : `Option ${i + 1}`;
-    return card(r.o, title, r.why.filter((w) => w.src !== 'plan'), r.warn);
-  }).join('');
+    return { o: r.o, title: look ? look.name : i === 0 ? 'Best match' : `Option ${i + 1}` };
+  });
+  $('suggestions').innerHTML = outfits.map((r, i) =>
+    card(r.o, cards[i].title, r.why.filter((w) => w.src !== 'plan'), r.warn,
+      `<button class="use try" type="button" data-i="${i}">Put on mannequin</button>`)).join('');
 }
 
 function looks() {
@@ -123,19 +131,51 @@ function looks() {
     const p = problems(l.o, ctx);
     const s = score(l.o, ctx);
     return card(l.o, l.name, [], [...p, ...s.warn],
-      `<button class="use" type="button" data-i="${i}">Wear this</button>`);
+      `<button class="use try" type="button" data-i="${i}">Put on mannequin</button><button class="use" type="button" data-i="${i}">Wear this</button>`);
   }).join('');
 }
+
+// Lock every piece of an outfit as your picks.
+function wear(o) {
+  state.locked = {};
+  for (const s of SLOTS) if (o[s] || s === 'jacket') state.locked[s] = o[s] ?? null;
+  trying = null;
+  note = null;
+  save();
+  render();
+}
+
+// Put an outfit on the mannequin without changing your picks.
+function tryOn(o, title) {
+  trying = { o, title };
+  figure();
+  $('figure').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+$('suggestions').onclick = (e) => {
+  const b = e.target.closest('.try');
+  if (b) tryOn(cards[b.dataset.i].o, cards[b.dataset.i].title);
+};
 
 $('looks').onclick = (e) => {
   const b = e.target.closest('.use');
   if (!b) return;
-  const o = LOOKS[b.dataset.i].o;
-  state.locked = {};
-  for (const s of SLOTS) if (o[s]) state.locked[s] = o[s];
-  save();
-  render();
+  const l = LOOKS[b.dataset.i];
+  if (b.classList.contains('try')) return tryOn(l.o, l.name);
+  wear(l.o);
   $('sugTitle').scrollIntoView({ behavior: 'smooth', block: 'start' });
+};
+
+let trying = null; // { o, title } while an outfit is tried on
+let cards = [];    // the suggestions on screen, for "Put on mannequin"
+function figure() {
+  $('figure').innerHTML = figureHTML({ locked: state.locked, trying });
+}
+$('figure').onclick = (e) => {
+  const b = e.target.closest('button[data-act]');
+  if (!b) return;
+  if (b.dataset.act === 'wear') wear(trying.o);
+  else { trying = null; figure(); }
 };
 
 function render() {
@@ -144,6 +184,8 @@ function render() {
   picker();
   suggestions();
   looks();
+  trying = null;
+  figure();
   announce();
 }
 

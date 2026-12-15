@@ -1,6 +1,6 @@
 // Outfit rules. Pure functions, no DOM, so they can be tested with node --test.
 // Every message carries src: a key into SOURCES (sources.js) with the research behind it.
-import { ITEMS, SLOTS, LOOKS, OCCASIONS } from './data.js';
+import { ITEMS, SLOTS, LOOKS, OCCASIONS, OPTIONAL } from './data.js';
 
 const ids = (slot) => Object.keys(ITEMS).filter((k) => ITEMS[k].slot === slot);
 const lower = (s) => s.toLowerCase();
@@ -16,7 +16,7 @@ export function lum(hex) {
 
 // Every possible combination, before any rules.
 export function* allOutfits() {
-  for (const jacket of ids('jacket'))
+  for (const jacket of [null, ...ids('jacket')])
     for (const top of ids('top'))
       for (const under of [null, ...ids('under')])
         for (const pants of ids('pants'))
@@ -27,7 +27,7 @@ export function* allOutfits() {
 
 // Hard rules: combinations that never work. Returns [{ msg, src }], empty = fine.
 export function problems(o, ctx = {}) {
-  const J = ITEMS[o.jacket], T = ITEMS[o.top], U = o.under && ITEMS[o.under];
+  const J = o.jacket ? ITEMS[o.jacket] : null, T = ITEMS[o.top], U = o.under && ITEMS[o.under];
   const P = ITEMS[o.pants], S = ITEMS[o.shoes], W = ITEMS[o.watch];
   const out = [];
   const add = (msg, src) => out.push({ msg, src });
@@ -50,7 +50,7 @@ export function problems(o, ctx = {}) {
 
   // Colour
   if (o.top === 'tan' && o.pants === 'lj') add('Tan sweater with light jeans looks washed out. Wear dark pants.', 'contrast');
-  if (J.denim && (T.denim || (U && U.same === 'dshirt'))) add('Denim jacket over a denim shirt in the same dark wash needs more contrast.', 'denim');
+  if (J && J.denim && (T.denim || (U && U.same === 'dshirt'))) add('Denim jacket over a denim shirt in the same dark wash needs more contrast.', 'denim');
 
   // Watch: strict only with dress shoes; casual mismatches are scored down instead
   if (o.shoes === 'dress') {
@@ -63,9 +63,10 @@ export function problems(o, ctx = {}) {
   if (ctx.weather === 'snow') {
     const changeAtVenue = o.shoes === 'dress' && ['interview', 'smart'].includes(ctx.occasion);
     if (!S.snow && !changeAtVenue) add(`${S.name} won't survive snow and slush. Wear the Aldo or beige winter boots.`, o.shoes === 'clarks' ? 'suede' : 'weather');
-    if (!J.wet) add(`The ${lower(J.name)} isn't made for snow.`, o.jacket === 'camel' ? 'suede' : 'weather');
+    if (J && !J.wet) add(`The ${lower(J.name)} isn't made for snow.`, o.jacket === 'camel' ? 'suede' : 'weather');
   }
-  if (ctx.weather === 'cold' && J.warmth < 2) add(`The ${lower(J.name)} isn't warm enough for winter.`, 'weather');
+  if (!J && (ctx.weather === 'snow' || ctx.weather === 'cold')) add(`It's too cold to go without a jacket.`, 'weather');
+  if (ctx.weather === 'cold' && J && J.warmth < 2) add(`The ${lower(J.name)} isn't warm enough for winter.`, 'weather');
 
   // Occasion
   if (ctx.occasion === 'everyday' && (P.dress || o.shoes === 'dress')) add('Dress pants and dress shoes are too formal for everyday.', 'occasion');
@@ -83,7 +84,7 @@ export const lookFor = (o) => LOOKS.find((l) => same(l.o, o));
 
 // Soft rules: points up or down. why/warn are [{ msg, src }] shown to the user.
 export function score(o, ctx = {}) {
-  const J = ITEMS[o.jacket], T = ITEMS[o.top], P = ITEMS[o.pants], S = ITEMS[o.shoes], W = ITEMS[o.watch];
+  const J = o.jacket ? ITEMS[o.jacket] : null, T = ITEMS[o.top], P = ITEMS[o.pants], S = ITEMS[o.shoes], W = ITEMS[o.watch];
   let s = 0;
   const why = [], warn = [];
   const good = (pts, msg, src) => { s += pts; why.push({ msg, src }); };
@@ -93,12 +94,13 @@ export function score(o, ctx = {}) {
   if (look) good(12, `From your plan: ${look.name}`, 'plan');
 
   // Contrast: something dark to anchor the outfit, never everything pale
-  const L = { j: lum(J.hex), t: lum(T.hex), p: lum(P.hex), s: lum(S.hex) };
+  const L = { j: J ? lum(J.hex) : 1, // no jacket: top and pants decide paleness
+    t: lum(T.hex), p: lum(P.hex), s: lum(S.hex) };
   if (L.p < 0.06 || L.s < 0.06) good(6, 'Dark pants or shoes anchor the outfit', 'contrast');
   if (L.j > 0.2 && L.t > 0.2 && L.p > 0.2) bad(15, 'Lots of pale colours together', 'contrast');
 
   // Formality: consistent across pieces, and right for the occasion
-  const fs = [J.f, T.f, P.f, S.f];
+  const fs = [J?.f, T.f, P.f, S.f].filter((f) => f != null);
   const spread = Math.max(...fs) - Math.min(...fs);
   if (spread > 1.2) bad(8 * (spread - 1.2), spread > 1.6 ? 'Mixes very casual and very dressy pieces' : null, 'formality');
   const avg = fs.reduce((a, b) => a + b, 0) / fs.length;
@@ -176,11 +178,18 @@ export function suggest(locked = {}, ctx = {}, n = 6) {
 // other pieces in that slot show whether they could replace it.
 // Returns { slot: { itemId: { ok, reason } } }; reason is the { msg, src } that
 // blocks every outfit with that piece (or the most common one), null when ok.
+// Key used for "none" in optional slots (no jacket, no shirt underneath).
+export const NONE = 'none';
+
+// For each slot and piece: can it still make a working outfit with the picks?
+// Optional slots also get a NONE entry. Returns { slot: { id: { ok, reason } } }.
 export function availability(locked = {}, ctx = {}) {
   const tally = {};
   for (const slot of SLOTS) {
     tally[slot] = {};
-    for (const id of Object.keys(ITEMS)) if (ITEMS[id].slot === slot) tally[slot][id] = { ok: false, seen: 0, why: new Map() };
+    const keys = Object.keys(ITEMS).filter((id) => ITEMS[id].slot === slot);
+    if (OPTIONAL.includes(slot)) keys.unshift(NONE);
+    for (const id of keys) tally[slot][id] = { ok: false, seen: 0, why: new Map() };
   }
   const lockedSlots = Object.keys(locked);
   for (const o of allOutfits()) {
@@ -188,11 +197,12 @@ export function availability(locked = {}, ctx = {}) {
     if (off.length > 1) continue;
     // Which (slot, item) pairs this outfit speaks for: every slot when it
     // matches all picks, otherwise only the one slot it differs in.
-    const targets = (off.length ? off : SLOTS).filter((s) => o[s] != null && tally[s][o[s]]);
+    const key = (s) => o[s] ?? NONE;
+    const targets = (off.length ? off : SLOTS).filter((s) => tally[s][key(s)]);
     if (!targets.length) continue;
     const p = problems(o, ctx);
     for (const s of targets) {
-      const t = tally[s][o[s]];
+      const t = tally[s][key(s)];
       t.seen++;
       if (!p.length) t.ok = true;
       else for (const r of p) {

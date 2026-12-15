@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mannequin, shade } from '../public/js/mannequin.js';
-import { preview, figureHTML } from '../public/js/figure.js';
+import { figureHTML, wornFrom } from '../public/js/figure.js';
 import { problems } from '../public/js/engine.js';
 import { LOOKS, ITEMS, SLOTS } from '../public/js/data.js';
 
@@ -31,27 +31,32 @@ test('shade darkens and lightens colours', () => {
   assert.equal(shade('#000000', 0.5), '#808080');
 });
 
-test('preview keeps the picks and fills the rest with a valid outfit', () => {
-  const ctx = { weather: 'cold', occasion: 'everyday' };
-  const locked = { jacket: 'coat', top: 'red' };
-  const { o, complete } = preview(locked, ctx);
-  assert.ok(complete);
-  assert.equal(o.jacket, 'coat');
-  assert.equal(o.top, 'red');
-  for (const s of ['pants', 'shoes', 'watch']) assert.ok(o[s], s);
-  assert.deepEqual(problems(o, ctx), []);
+test('mannequin wears only the picks, nothing forced', () => {
+  const locked = { jacket: null, top: 'aqua', pants: 'lj' };
+  assert.deepEqual(wornFrom(locked), { top: 'aqua', pants: 'lj' });
+  const html = figureHTML({ locked });
+  assert.match(html, /No jacket/);
+  assert.match(html, /Not picked: shoes, watch/);
+  assert.ok(!html.includes(ITEMS.coat.hex) && !html.includes(ITEMS.aldo.hex));
 });
 
-test('preview shows only the picks when nothing works with them', () => {
-  const locked = { shoes: 'clarks', pants: 'bj' };
-  const { o, complete } = preview(locked, { weather: 'cold', occasion: 'everyday' });
-  assert.equal(complete, false);
-  assert.deepEqual(o, locked);
-  assert.match(figureHTML(locked, {}), /Nothing works yet/);
+test('mannequin with nothing picked asks you to pick', () => {
+  assert.match(figureHTML({ locked: {} }), /Nothing picked yet/);
 });
 
-test('figure card labels picked and suggested pieces', () => {
-  const html = figureHTML({ jacket: 'camel' }, { weather: 'cold', occasion: 'everyday' });
-  assert.match(html, /Jacket: Camel suede bomber<\/span><b>Picked<\/b>/);
-  assert.match(html, /<i>Suggested<\/i>/);
+test('trying on a suggestion shows it without changing the picks', () => {
+  const o = LOOKS[0].o;
+  const html = figureHTML({ locked: { top: 'green' }, trying: { o, title: 'Best match' } });
+  assert.match(html, /Trying on/);
+  assert.match(html, /Best match/);
+  assert.match(html, /data-act="wear"/);
+  assert.match(html, /Top: Green Scotch & Soda<\/span><b>Picked<\/b>/);
+  assert.ok(html.includes(ITEMS[o.jacket].hex));
+});
+
+test('short-sleeve shirts are drawn with short sleeves', () => {
+  for (const id of ['ging', 'lblue', 'aqua']) assert.ok(ITEMS[id].short, id);
+  const short = mannequin({ top: 'lblue', pants: 'bj' });
+  const long = mannequin({ top: 'white', pants: 'bj' });
+  assert.ok(short.includes('L62,172') && !long.includes('L62,172'));
 });
