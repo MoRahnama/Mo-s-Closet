@@ -10,6 +10,7 @@ Live at **https://wardrobe.rahnama.top**
 - `public/js/engine.js`: the rules. `problems()` holds hard rules (combinations that never work), `score()` holds soft rules (what makes an outfit better), and `suggest()` ranks every combination that contains the pieces you picked.
 - `public/js/sources.js`: the research behind each rule. Every message the engine shows links to one of these.
 - `public/js/app.js`: the page.
+- `public/js/mannequin.js`: draws the outfit on an SVG mannequin, layer by layer. `public/js/figure.js` shows it next to the picker and redraws it on every pick (your picks plus the best match for the rest).
 
 The rules follow common menswear guidance: leather watch straps match shoe leather, black pants take black shoes, tan shoes with navy are smart-casual only, double denim needs contrast, and every outfit gets a dark anchor.
 
