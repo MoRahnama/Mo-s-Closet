@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mo's Closet</title>
+<meta name="description" content="Pick a piece from Mo's wardrobe and get the rest of the outfit suggested.">
+<meta name="theme-color" content="#a8742f">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23a8742f'/%3E%3Cpath d='M9 10l7-4 7 4v15H9z' fill='%23151515'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="hero">
+  <div class="w">
+    <h1>Mo's Closet</h1>
+    <p>Tap the pieces you want to wear. The rest of the outfit fills in from what goes with them.</p>
+    <div class="ctl">
+      <div class="grp" role="group" aria-label="Weather" id="weather"></div>
+      <div class="grp" role="group" aria-label="Occasion" id="occasion"></div>
+    </div>
+  </div>
+  <div class="pal" id="pal" aria-hidden="true"></div>
+</header>
+
+<main class="w">
+  <section>
+    <div class="head">
+      <h2>Pick pieces</h2>
+      <button class="ghost" id="clear" type="button">Clear picks</button>
+    </div>
+    <div id="picker"></div>
+  </section>
+
+  <section>
+    <div class="head">
+      <h2 id="sugTitle">Suggested outfits</h2>
+      <span class="count" id="count"></span>
+    </div>
+    <div id="blocked" class="blocked" hidden></div>
+    <div class="grid" id="suggestions"></div>
+  </section>
+
+  <section>
+    <h2>Saved looks</h2>
+    <p class="sub">The outfits from your winter plan. Tap one to wear it.</p>
+    <div class="grid" id="looks"></div>
+  </section>
+
+  <section>
+    <h2>The rules</h2>
+    <div class="rules">
+      <div class="box"><h3>Watches</h3><ul>
+        <li>Leather strap follows the shoe leather: brown with brown, never brown with black.</li>
+        <li>Steel goes with anything. The Citizen is the all-rounder.</li>
+        <li>The black Garmin strap is casual. Not with dress shoes.</li></ul></div>
+      <div class="box"><h3>Shoes and pants</h3><ul>
+        <li>Black pants always get black shoes.</li>
+        <li>Tan Clarks with navy is daytime smart-casual. Sit-down events only.</li>
+        <li>Dress shoes need dress pants.</li></ul></div>
+      <div class="box"><h3>Colour and layers</h3><ul>
+        <li>Keep one dark piece to anchor the outfit. Tan with light jeans washes out.</li>
+        <li>Double denim needs contrast: dark shirt, light jeans.</li>
+        <li>Shirts under sweaters: white with all, denim and gingham under tan, light blue and aqua under green or red.</li></ul></div>
+      <div class="box"><h3>Weather</h3><ul>
+        <li>Snow or slush: Aldo boots and the overcoat or puffer.</li>
+        <li>The suede bomber is for dry days.</li>
+        <li>The denim jacket is for spring and fall.</li></ul></div>
+    </div>
+  </section>
+</main>
+
+<footer class="w">Colours are approximations. Edit <code>public/js/data.js</code> to change the wardrobe.</footer>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
